@@ -14,28 +14,24 @@ export function BottomNav({ currentRoute, navigate }: BottomNavProps) {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 w-full bg-brand-bg border-t border-brand-border pb-safe pt-2 px-4">
-      <div className="flex justify-between items-center max-w-md mx-auto h-16">
-        {navItems.map((item) => {
-          const isActive = currentRoute === item.id;
-          const Icon = item.icon;
+    <nav className="md:hidden fixed bottom-6 left-4 right-4 z-40 bg-white/85 backdrop-blur-md border border-white/40 shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-3xl px-6 py-3 flex justify-between items-center">
+      {navItems.map((item) => {
+        const isActive = currentRoute === item.id;
+        const Icon = item.icon;
 
-          return (
-            <button
-              key={item.id}
-              onClick={() => navigate(item.id)}
-              className={`flex flex-col items-center justify-center w-16 h-full gap-1 transition-colors ${
-                isActive ? 'text-cranberry' : 'text-text-muted hover:text-text-main'
-              }`}
-            >
-              <Icon size={24} strokeWidth={isActive ? 2.5 : 2} />
-              <span className="text-[10px] font-semibold tracking-wide uppercase">
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+        return (
+          <button
+            key={item.id}
+            onClick={() => navigate(item.id)}
+            className={`flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+              isActive ? 'text-[#E31C59]' : 'text-gray-400 hover:text-gray-600'
+            }`}
+          >
+            <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 }

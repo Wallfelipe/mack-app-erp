@@ -12,6 +12,7 @@ import { Calendario } from './pages/Calendario';
 import { Sidebar } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
 import { AddAssociadoForm, type AssociadoFormValues } from './components/AddAssociadoForm';
+import { CopilotChat } from './components/CopilotChat';
 import { supabase } from './lib/supabaseClient';
 import { RedefinirSenha } from './pages/RedefinirSenha';
 
@@ -72,10 +73,15 @@ export default function App() {
   const [profileLoading, setProfileLoading] = useState(true);
   const profileLoadRequestIdRef = useRef(0);
   const currentRouteRef = useRef(currentRoute);
+  const currentUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     currentRouteRef.current = currentRoute;
   }, [currentRoute]);
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUserId;
+  }, [currentUserId]);
 
   useEffect(() => {
     const pathname = window.location.pathname;
@@ -168,6 +174,7 @@ export default function App() {
         setSession(session);
         setIsGuest(false);
         setCurrentUserId(session.user.id);
+        currentUserIdRef.current = session.user.id;
         if (currentRouteRef.current !== '/redefinir-senha') {
           setCurrentRoute('/dashboard');
         }
@@ -180,6 +187,7 @@ export default function App() {
       profileLoadRequestIdRef.current += 1;
       setSession(null);
       setCurrentUserId(null);
+      currentUserIdRef.current = null;
       setCurrentAssociate(null);
       setUserRole(null);
       setNeedsOnboarding(false);
@@ -192,6 +200,12 @@ export default function App() {
     };
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      const hasUserChanged = nextUserId !== currentUserIdRef.current;
+      if (event === 'TOKEN_REFRESHED' && !hasUserChanged) {
+        return;
+      }
+
       const hasInviteHash =
         window.location.hash.includes('access_token') ||
         window.location.hash.includes('type=invite') ||
@@ -210,6 +224,7 @@ export default function App() {
       if (!session?.user) {
         profileLoadRequestIdRef.current += 1;
         setCurrentUserId(null);
+        currentUserIdRef.current = null;
         setCurrentAssociate(null);
         setUserRole(null);
         setNeedsOnboarding(false);
@@ -223,6 +238,7 @@ export default function App() {
       setSession(session);
       setIsGuest(false);
       setCurrentUserId(session.user.id);
+      currentUserIdRef.current = session.user.id;
       if (currentRouteRef.current !== '/redefinir-senha') {
         setCurrentRoute('/dashboard');
       }
@@ -447,7 +463,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row text-text-main font-sans selection:bg-cranberry selection:text-on-cranberry">
+    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
       {currentRoute === '/login' ? (
         <div className="w-full flex-1">
           <Login onLogin={handleLogin} />
@@ -544,6 +560,9 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Copilot Chat Widget */}
+      <CopilotChat session={session} />
     </div>
   );
 }
