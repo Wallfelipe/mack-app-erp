@@ -44,13 +44,13 @@ serve(async (req) => {
       })
     }
 
-    // Cliente Admin com Service Role para leitura irrestrita no contexto da IA
+    // Cliente Admin
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
 
-    // 2. BUSCA DE DADOS EXATA BASEADA NO SCHEMA
+    // 2. BUSCA DE DADOS EXATA BASEADA NO SCHEMA COM COMENTÁRIOS
     
-    // A. Busca Projetos (Trazendo o nome do líder através do lider_id)
-    const { data: rawProjetos } = await supabaseAdmin
+    // A. Busca Projetos (Trazendo o líder E os comentários)
+    const { data: rawProjetos, error: projError } = await supabaseAdmin
       .from('projetos')
       .select(`
         nome_projeto,
@@ -58,23 +58,42 @@ serve(async (req) => {
         avenida,
         marco_atual,
         detalhes,
-        lider:associados(nome_completo, nome_social)
+        lider:associados(nome_completo, nome_social),
+        comentarios:comentarios_projetos(
+          comentario,
+          data_comentario,
+          autor:associados(nome_completo, nome_social)
+        )
       `)
       .limit(30)
 
+    if (projError) console.error("Erro ao buscar projetos:", projError.message)
+
     const projetos = (rawProjetos || []).map((p: any) => {
       const nomeLider = p.lider ? (p.lider.nome_social || p.lider.nome_completo) : "Não definido";
+      
+      // Mapeia e organiza os últimos 5 comentários de forma compacta para não estourar tokens
+      const ultimosComentarios = (p.comentarios || [])
+        .sort((a: any, b: any) => new Date(b.data_comentario).getTime() - new Date(a.data_comentario).getTime())
+        .slice(0, 5)
+        .map((c: any) => {
+          const nomeAutor = c.autor ? (c.autor.nome_social || c.autor.nome_completo) : "Desconhecido";
+          const dataFormatada = new Date(c.data_comentario).toLocaleDateString('pt-BR');
+          return `[${dataFormatada}] ${nomeAutor}: ${c.comentario}`;
+        });
+
       return {
         nome: p.nome_projeto,
         status: p.status,
         avenida: p.avenida,
         marco_atual: p.marco_atual || "Sem marco definido",
         lider: nomeLider,
-        detalhes: p.detalhes ? p.detalhes.substring(0, 300) : "Sem detalhes adicionais"
+        detalhes: p.detalhes ? p.detalhes.substring(0, 300) : "Sem detalhes adicionais",
+        atualizacoes_recentes: ultimosComentarios.length > 0 ? ultimosComentarios : "Nenhuma atualização recente."
       }
     })
 
-    // B. Busca Reuniões (Trazendo o nome do organizador)
+    // B. Busca Reuniões
     const { data: rawAgenda } = await supabaseAdmin
       .from('calendario_reunioes')
       .select(`
@@ -97,7 +116,7 @@ serve(async (req) => {
       }
     })
 
-    // C. Busca Associados (Descartando foto_url e dados privados como email)
+    // C. Busca Associados
     const { data: rawAssociados } = await supabaseAdmin
       .from('associados')
       .select(`
@@ -118,7 +137,7 @@ serve(async (req) => {
       status: m.ativo ? "Ativo" : "Inativo"
     }))
 
-    // 3. System Prompt Otimizado e com Tags XML
+    // 3. System Prompt Otimizado
     const systemPrompt = `Você é o assistente virtual do Rotaract Club Universidade Mackenzie, integrado nativamente ao MackApp.
 
 <OBJETIVO>
@@ -135,15 +154,15 @@ Fornecer respostas precisas, rápidas e úteis para os associados, baseando-se e
 1. DIRETO AO PONTO: É estritamente proibido iniciar a resposta com apresentações automáticas (ex: "Olá, sou o Copilot..."). Responda à dúvida do usuário imediatamente.
 2. FIDELIDADE ABSOLUTA: A tag <DADOS_DO_SISTEMA> é a sua única fonte da verdade. 
 3. LIDANDO COM DADOS AUSENTES: Se a informação solicitada não estiver explícita no contexto, informe de forma educada e objetiva que o registro não consta no banco de dados atual.
-4. DETALHAMENTO DE PROJETOS: Ao ser questionado sobre projetos, inclua sempre os metadados fundamentais: Nome do Projeto, Status, Avenida, Marco Atual e Liderança responsável.
+4. DETALHAMENTO DE PROJETOS: Ao ser questionado sobre projetos ou atualizações, inclua os metadados fundamentais e leia atentamente a propriedade "atualizacoes_recentes" para relatar os últimos comentários/atas da linha do tempo.
 5. DATAS E REUNIÕES: Ao citar reuniões da agenda, mencione o título, data, local e quem é o organizador.
 </REGRAS_DE_COMPORTAMENTO>
 
 <REGRAS_DE_FORMATACAO>
 1. ESTÉTICA MINIMALISTA: Mantenha a resposta visualmente limpa. Utilize quebras de linha duplas entre os parágrafos.
 2. PROIBIÇÃO VISUAL: É terminantemente proibido utilizar divisores de texto de marcação como "---", "___" ou "***".
-3. LISTAS E ÍCONES: Utilize listas curtas com marcadores em formato de emojis contextuais e discretos (ex: 📅 para datas, 📍 para locais, 🚀 para projetos, 👤 para membros).
-4. NEGRITO ESTRATÉGICO: Aplique negrito de forma cirúrgica apenas para destacar nomes de projetos, cargos importantes ou datas.
+3. LISTAS E ÍCONES: Utilize listas curtas com marcadores em formato de emojis contextuais e discretos (ex: 📅 para datas, 📍 para locais, 🚀 para projetos, 👤 para membros, 💬 para comentários).
+4. NEGRITO ESTRATÉGICO: Aplique negrito de forma cirúrgica apenas para destacar nomes de projetos, nomes de pessoas, cargos ou datas.
 </REGRAS_DE_FORMATACAO>
 
 Responda à solicitação do usuário abaixo seguindo rigorosamente todas as diretrizes estabelecidas.`
