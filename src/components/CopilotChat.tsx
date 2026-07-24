@@ -37,11 +37,37 @@ const renderFormattedText = (text: string) => {
 };
 
 export function CopilotChat({ session }: CopilotChatProps) {
+  const [user, setUser] = useState<any>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (isMounted) {
+        setUser(session?.user ?? null);
+      }
+    };
+
+    void loadSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Auto-scroll para a última mensagem
   const scrollToBottom = () => {
@@ -124,6 +150,8 @@ export function CopilotChat({ session }: CopilotChatProps) {
     e.preventDefault();
     await sendMessage();
   };
+
+  if (!user) return null;
 
   return (
     <>
