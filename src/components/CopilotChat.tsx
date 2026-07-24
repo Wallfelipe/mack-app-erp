@@ -168,9 +168,9 @@ export function CopilotChat({ session }: CopilotChatProps) {
 
       {/* Modal de Chat */}
       {isOpen && (
-        <div className="fixed inset-0 w-full h-[100dvh] z-[60] bg-white rounded-none flex flex-col md:inset-auto md:bottom-24 md:right-8 md:w-[400px] md:h-[600px] md:rounded-2xl md:shadow-2xl md:border md:border-gray-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed inset-0 z-[60] flex flex-col w-full h-[100dvh] bg-white rounded-none md:inset-auto md:bottom-24 md:right-8 md:w-[400px] md:h-[600px] md:rounded-2xl md:shadow-2xl md:border md:border-gray-100 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
           {/* Cabeçalho */}
-          <div className="bg-[#E31C59] text-white px-4 py-4 flex items-center justify-between">
+          <div className="flex-none shrink-0 bg-[#E31C59] text-white px-4 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-lg">Copilot MackApp</h3>
               <span className="bg-white text-[#E31C59] text-xs font-bold px-2 py-0.5 rounded-full">
@@ -188,44 +188,46 @@ export function CopilotChat({ session }: CopilotChatProps) {
           </div>
 
           {/* Área de Mensagens */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+          <div className="flex-1 overflow-y-auto p-4">
+            <div className="space-y-3">
+              {messages.map((message) => (
                 <div
-                  className={`max-w-xs px-4 py-2 rounded-lg text-sm ${
-                    message.type === 'user'
-                      ? 'bg-[#E31C59] text-white rounded-br-none'
-                      : 'bg-gray-200 text-gray-800 rounded-bl-none whitespace-pre-wrap px-4 py-3 sm:px-5 sm:py-4'
-                  }`}
+                  key={message.id}
+                  className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
-                  {message.type === 'assistant' ? (
-                    <div className="text-gray-800 leading-relaxed text-sm space-y-2">
-                      {renderFormattedText(message.content)}
-                    </div>
-                  ) : (
-                    message.content
-                  )}
+                  <div
+                    className={`max-w-xs px-4 py-2 rounded-lg text-sm ${
+                      message.type === 'user'
+                        ? 'bg-[#E31C59] text-white rounded-br-none'
+                        : 'bg-gray-200 text-gray-800 rounded-bl-none whitespace-pre-wrap px-4 py-3 sm:px-5 sm:py-4'
+                    }`}
+                  >
+                    {message.type === 'assistant' ? (
+                      <div className="text-gray-800 leading-relaxed text-sm space-y-2">
+                        {renderFormattedText(message.content)}
+                      </div>
+                    ) : (
+                      message.content
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
 
-            {/* Indicador de Carregamento */}
-            {isLoading && (
-              <div className="flex justify-start">
-                <div className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg rounded-bl-none text-sm italic">
-                  Copilot está digitando...
+              {/* Indicador de Carregamento */}
+              {isLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg rounded-bl-none text-sm italic">
+                    Copilot está digitando...
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div ref={messagesEndRef} />
+              <div ref={messagesEndRef} />
+            </div>
           </div>
 
           {/* Input no Rodapé */}
-          <form onSubmit={handleSubmit} className="border-t border-gray-200 p-3 bg-white flex items-center gap-2">
+          <form onSubmit={handleSubmit} className="flex-none mt-auto border-t border-gray-100 bg-white p-4 pb-8 md:pb-4 flex items-center gap-2">
             <input
               type="text"
               value={inputValue}
