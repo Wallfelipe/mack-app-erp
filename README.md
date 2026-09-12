@@ -1,20 +1,66 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# MackApp — Copiloto Corporativo do Rotaract Club Universidade Mackenzie
 
-# Run and deploy your AI Studio app
+Sistema de gestão integrada (ERP administrativo) para o Rotaract Club Universidade Mackenzie, com um **Copiloto Corporativo Inteligente** embutido: um assistente de IA que responde perguntas em linguagem natural sobre projetos, atas de reunião e agenda do clube, consultando os dados reais e atualizados do banco.
 
-This contains everything you need to run your app locally.
+Projeto desenvolvido para a disciplina **IA Generativa Aplicada ao Desenvolvimento** (UniFECAF), como aplicação prática do desafio "Construindo um Copiloto Corporativo com IA".
 
-View your app in AI Studio: https://ai.studio/apps/2f686c38-c2df-4a52-b875-604ab8d359be
+## Descrição da Aplicação
 
-## Run Locally
+O clube enfrentava um problema comum a organizações de qualquer porte: informações de projetos, decisões de reunião e compromissos institucionais espalhadas entre planilhas, grupos de WhatsApp e a memória de poucas pessoas da diretoria. O MackApp resolve isso com:
 
-**Prerequisites:**  Node.js
+- **Autenticação e Perfis** — login por e-mail/senha, cadastro fechado por convite, modo Convidado (visitante sem login, com dados de contato mascarados) e onboarding obrigatório de perfil.
+- **Associados** — listagem, busca e perfil detalhado dos membros do clube.
+- **Projetos e Avenidas de Ação** — acompanhamento de projetos segmentados pelas 8 avenidas tradicionais do Rotary/Rotaract, com linha do tempo de comentários categorizados (Alinhamento, Decisão, Tarefa, Gargalo, Geral) que funciona como a "ata viva" de cada projeto.
+- **Calendário/Agenda** — compromissos do Clube, do Distrito 4563 e da Rotaract Brasil.
+- **Copiloto Corporativo (IA)** — chat flutuante, disponível apenas para associados autenticados, que consulta em tempo real projetos, atas e agenda para responder perguntas em linguagem natural.
 
+## Tecnologias Utilizadas
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+**Frontend**
+- React 19 + TypeScript
+- Vite 6
+- Tailwind CSS 4
+- lucide-react (ícones)
+
+**Backend**
+- Supabase (PostgreSQL, Auth, Row Level Security, Edge Functions em Deno)
+
+**IA Generativa**
+- Google Gemini API (`gemini-3.5-flash`), consumida server-side via Edge Function, com técnica de RAG simplificado (busca dos dados do clube e injeção no prompt a cada pergunta)
+
+**Deploy**
+- Vercel (PWA instalável)
+
+## Ferramentas de IA Utilizadas no Desenvolvimento
+
+- **Google AI Studio (Gemini):** usado para construir a fundação do projeto e as telas iniciais a partir de descrições em linguagem natural.
+- **VS Code + GitHub Copilot Pro:** usado, após a exportação do projeto para o GitHub, para o restante do desenvolvimento — módulos de Associados, Projetos, Calendário, integração com Supabase e a lógica do Copiloto.
+
+A documentação teórica completa sobre o uso de IA no desenvolvimento deste projeto está em [`PARTE-TEORICA.md`](PARTE-TEORICA.md).
+
+## Como Executar o Projeto
+
+**Pré-requisitos:** Node.js e uma conta/projeto no [Supabase](https://supabase.com).
+
+1. Clone o repositório e instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Crie um arquivo `.env` na raiz do projeto com as seguintes variáveis:
+   ```
+   VITE_SUPABASE_URL=<url do seu projeto Supabase>
+   VITE_SUPABASE_ANON_KEY=<chave anon do seu projeto Supabase>
+   GEMINI_API_KEY=<sua chave da API do Gemini>
+   ```
+3. Configure a variável `GEMINI_API_KEY` como *secret* na Edge Function `copilot-chat` do seu projeto Supabase (`supabase secrets set GEMINI_API_KEY=...`).
+4. Rode o app em modo desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+   A aplicação ficará disponível em `http://localhost:3000`.
+
+**Deploy das Edge Functions** (necessário para o Copiloto funcionar):
+```bash
+supabase functions deploy copilot-chat
+supabase functions deploy invite-user
+```

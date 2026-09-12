@@ -154,7 +154,9 @@ export function Projetos({ isGuest = false, onGuestBlockedAction, onGoToLogin }:
   const groupedByStatus = useMemo(() => {
     return statusOrder.map((status) => ({
       status,
-      projetos: filteredProjetos.filter((projeto) => normalizeText(projeto.status) === normalizeText(status)),
+      projetos: filteredProjetos.filter(
+        (projeto) => normalizeText(formatProjectStatusLabel(projeto.status)) === normalizeText(status)
+      ),
     }));
   }, [filteredProjetos, statusOrder]);
 

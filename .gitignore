@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+PARTE-TEORICA.md
+README.md
+README.md

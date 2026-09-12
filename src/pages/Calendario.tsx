@@ -32,6 +32,7 @@ type EventoCard = {
   mes: string;
   hora: string;
   dataHoraFormatada: string;
+  dataHoraISO?: string;
   referente: string;
   formato: string;
   local: string;
@@ -41,6 +42,8 @@ type EventoCard = {
   } | null;
   projetoVinculado?: string;
   organizador?: string;
+  criadoPor?: string | null;
+  organizadorId?: string | null;
 };
 
 const pickFirstString = (source: Record<string, unknown>, keys: string[], fallback: string): string => {
@@ -69,6 +72,7 @@ export function Calendario({ isGuest = false, onGuestBlockedAction }: Calendario
     const { data, error } = await supabase
       .from('calendario_reunioes')
       .select('*, associados:organizador_id (nome_social, nome_completo)')
+      .gte('data_hora', new Date().toISOString())
       .order('data_hora', { ascending: true });
 
     if (error) {
@@ -143,12 +147,15 @@ export function Calendario({ isGuest = false, onGuestBlockedAction }: Calendario
         mes: partesDataHora.mes,
         hora: partesDataHora.hora,
         dataHoraFormatada,
+        dataHoraISO: dataHoraRaw,
         referente,
         formato: local.toLowerCase().startsWith('http') ? 'Online' : 'Presencial',
         local,
         associados,
         projetoVinculado: evento.projeto_id ? `Projeto ${evento.projeto_id}` : undefined,
         organizador: associados?.nome_social || associados?.nome_completo || organizador,
+        criadoPor: typeof eventoRaw.criado_por === 'string' ? eventoRaw.criado_por : null,
+        organizadorId: evento.organizador_id ?? null,
       };
     });
 
@@ -270,7 +277,17 @@ export function Calendario({ isGuest = false, onGuestBlockedAction }: Calendario
       </main>
 
       {showAddForm && !isGuest && <AddEventoForm onClose={() => setShowAddForm(false)} onSaved={fetchEvents} />}
-      {selectedEvento && <DetalhesEvento evento={selectedEvento} onClose={() => setSelectedEvento(null)} />}
+      {selectedEvento && (
+        <DetalhesEvento
+          evento={selectedEvento}
+          onClose={() => setSelectedEvento(null)}
+          onUpdated={() => void fetchEvents()}
+          onDeleted={() => {
+            setSelectedEvento(null);
+            void fetchEvents();
+          }}
+        />
+      )}
     </div>
   );
 }

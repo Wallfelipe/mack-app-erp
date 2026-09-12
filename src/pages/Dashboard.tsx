@@ -148,6 +148,7 @@ export function Dashboard({ currentAssociate, onNavigate, onLogout, isGuest = fa
     let isMounted = true;
 
     const loadDashboardData = async () => {
+      const agoraIso = new Date().toISOString();
       const todayIso = hojeISO();
 
       try {
@@ -157,6 +158,7 @@ export function Dashboard({ currentAssociate, onNavigate, onLogout, isGuest = fa
             supabase
               .from('calendario_reunioes')
               .select('*, associados:organizador_id (nome_social, nome_completo)')
+              .gte('data_hora', agoraIso)
               .order('data_hora', { ascending: true })
               .limit(3),
             supabase
@@ -255,8 +257,11 @@ export function Dashboard({ currentAssociate, onNavigate, onLogout, isGuest = fa
                 formato,
                 local,
                 dataHoraFormatada,
+                dataHoraISO: dataHoraRaw,
                 associados,
                 organizador: associados?.nome_social || associados?.nome_completo || organizador,
+                criadoPor: typeof row.criado_por === 'string' ? row.criado_por : null,
+                organizadorId: organizerId,
               },
             } satisfies Compromisso;
           });
@@ -537,7 +542,31 @@ export function Dashboard({ currentAssociate, onNavigate, onLogout, isGuest = fa
 
       </main>
 
-      {selectedEvent && <DetalhesEvento evento={selectedEvent} onClose={() => setSelectedEvent(null)} />}
+      {selectedEvent && (
+        <DetalhesEvento
+          evento={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onUpdated={(eventoAtualizado) => {
+            setProximosCompromissos((atual) =>
+              atual.map((compromisso) =>
+                compromisso.id === eventoAtualizado.id
+                  ? {
+                      ...compromisso,
+                      titulo: eventoAtualizado.titulo,
+                      data: eventoAtualizado.dataHoraFormatada || compromisso.data,
+                      referente: eventoAtualizado.referente,
+                      detalhesEvento: eventoAtualizado,
+                    }
+                  : compromisso
+              )
+            );
+          }}
+          onDeleted={(eventoId) => {
+            setSelectedEvent(null);
+            setProximosCompromissos((atual) => atual.filter((compromisso) => compromisso.id !== eventoId));
+          }}
+        />
+      )}
     </div>
   );
 }

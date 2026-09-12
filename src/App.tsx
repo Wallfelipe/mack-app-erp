@@ -235,10 +235,15 @@ export default function App() {
         return;
       }
 
-      setSession(session);
       setIsGuest(false);
       setCurrentUserId(session.user.id);
       currentUserIdRef.current = session.user.id;
+
+      if (!hasUserChanged) {
+        // Mesmo usuário (ex.: refoco da aba/renovação de token): não navega nem recarrega o perfil.
+        return;
+      }
+
       if (currentRouteRef.current !== '/redefinir-senha') {
         setCurrentRoute('/dashboard');
       }
